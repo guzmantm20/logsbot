@@ -1,0 +1,24 @@
+services:
+  logsbot:
+    build: .
+    ports:
+      - "3100:3100"
+    environment:
+      HOST: 0.0.0.0 # dentro del contenedor debe ser 0.0.0.0
+      PORT: "3100"
+      DB_PATH: /var/lib/logsbot/data/logs.db
+      BODY_LIMIT: 1mb
+    env_file:
+      - .env # solo API_KEY, nunca se hornea en la imagen
+    volumes:
+      - ./data:/var/lib/logsbot/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3100/api/logs').then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
